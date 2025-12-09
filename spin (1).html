@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>گردونه یلدایی - ایرانمهر</title>
+<style>
+:root{--bg:#7a001a;--accent:#ffdd57;--white:#fff}
+html,body{height:100%;margin:0;font-family: Vazir, Tahoma, Arial, sans-serif;direction:rtl}
+body{background: radial-gradient(circle at 10% 10%, #b3002d 0%, var(--bg) 60%);color:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:20px}
+.header{margin-top:8px;text-align:center}
+.logo{font-weight:700;font-size:22px;letter-spacing:1px}
+.subtitle{opacity:0.9;margin-top:6px;font-size:14px}
+.container{max-width:720px;width:100%;display:flex;flex-direction:column;align-items:center;margin-top:18px}
+.wheel-wrap{position:relative;width:360px;height:360px;border-radius:50%;box-shadow:0 8px 30px rgba(0,0,0,0.4);background:conic-gradient(#ff6b6b 0deg 45deg,#ffd166 45deg 90deg,#ff6b6b 90deg 135deg,#ffd166 135deg 180deg,#ff6b6b 180deg 225deg,#ffd166 225deg 270deg,#ff6b6b 270deg 315deg,#ffd166 315deg 360deg);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.wheel{width:320px;height:320px;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;transition:transform 4.5s cubic-bezier(.12,.7,.18,1);}
+.center{width:120px;height:120px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,0.95),rgba(255,255,255,0.8));color:#7a001a;display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,0.25)}
+.pointer{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:40px solid var(--accent);filter:drop-shadow(0 4px 6px rgba(0,0,0,0.3))}
+.name-input{margin-top:18px;display:flex;gap:8px;align-items:center}
+input[type="text"]{padding:12px 14px;border-radius:8px;border:none;font-size:16px;outline:none;width:220px}
+button{padding:12px 18px;border-radius:10px;border:none;background:var(--accent);color:#7a001a;font-weight:700;cursor:pointer}
+.small{font-size:13px;opacity:0.95;margin-top:8px}
+.footer{margin-top:18px;font-size:13px;opacity:0.95;text-align:center}
+.prizes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;width:100%;max-width:420px}
+.prize{background:rgba(255,255,255,0.06);padding:8px;border-radius:8px;font-size:13px}
+.brand-note{margin-top:10px;font-size:12px;opacity:0.9}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">🎉 کلینیک ایرانمهر - گردونه یلدایی</div>
+  <div class="subtitle">اسمت‌ رو وارد کن، گردونه رو بچرخون و نتیجه رو روی صفحهٔ تلویزیون ببین!</div>
+</div>
+
+<div class="container">
+  <div class="wheel-wrap">
+    <div class="pointer" aria-hidden="true"></div>
+    <div id="wheel" class="wheel" role="img" aria-label="گردونه"></div>
+    <div class="center">بزن بزن</div>
+  </div>
+
+  <div class="name-input">
+    <input id="name" type="text" placeholder="نام شما " />
+    <button id="spinBtn">چرخش</button>
+  </div>
+  <div class="small">توجه: هر نفر فقط یکبار امکان چرخش دارد.</div>
+
+  <div class="prizes" id="prizesList"></div>
+  <div class="brand-note">ایرانمهر — طبیعی زیباشو</div>
+</div>
+
+<!-- Firebase + logic -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, push, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+// ==== تنظیمات firebase (از اطلاعات شما) ====
+const firebaseConfig = {
+  apiKey: "AIzaSyC2hX016YUfRGTaJ913oMXCUnaY-IbvLUs",
+  authDomain: "iranmehr-6518f.firebaseapp.com",
+  databaseURL: "https://iranmehr-6518f-default-rtdb.firebaseio.com",
+  projectId: "iranmehr-6518f",
+  storageBucket: "iranmehr-6518f.firebasestorage.app",
+  messagingSenderId: "171332068534",
+  appId: "1:171332068534:web:4391388fbcf4b3e74b3217",
+  measurementId: "G-GM9HBHCF6K"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ==== جوایز (همون لیستی که دادی) ====
+const prizes = [
+  "۵ میلیون اعتبار خدمات",
+  "۵۰٪ تخفیف",
+  "۱ میلیون اعتبار خدمات",
+  "۲ میلیون اعتبار خدمات",
+  "۲ جلسه لیزر جوانساز",
+  "۱ جلسه لیزر جوانساز",
+  "۱ جلسه پاکسازی",
+  "۲ میلیون تومان تخفیف"
+];
+
+// رسم بصری بخش‌ها داخل دایره
+const wheel = document.getElementById('wheel');
+const px = wheel.clientWidth;
+function buildWheel(){
+  const segAngle = 360 / prizes.length;
+  const radius = 140;
+  wheel.innerHTML = '';
+  for(let i=0;i<prizes.length;i++){
+    const seg = document.createElement('div');
+    seg.style.position = 'absolute';
+    seg.style.width = '160px';
+    seg.style.height = '80px';
+    seg.style.left = '50%';
+    seg.style.top = '50%';
+    seg.style.transformOrigin = '0% 0%';
+    seg.style.transform = `rotate(${i*segAngle}deg) translate(${radius}px) rotate(${segAngle/2}deg)`;
+    seg.style.textAlign = 'center';
+    seg.style.color = '#7a001a';
+    seg.style.fontWeight = '700';
+    seg.style.background = 'rgba(255,255,255,0.95)';
+    seg.style.borderRadius = '6px';
+    seg.style.padding = '6px 8px';
+    seg.innerText = prizes[i];
+    wheel.appendChild(seg);
+  }
+}
+buildWheel();
+
+// نمایش لیست جوایز زیر چرخونه
+const prizesList = document.getElementById('prizesList');
+prizes.forEach(p => {
+  const d = document.createElement('div');
+  d.className = 'prize';
+  d.innerText = p;
+  prizesList.appendChild(d);
+});
+
+// منطق چرخش
+const spinBtn = document.getElementById('spinBtn');
+let spinning = false;
+spinBtn.addEventListener('click', async ()=>{
+  if(spinning) return;
+  const nameIn = document.getElementById('name').value.trim();
+  if(!nameIn){ alert('لطفاً نام خود را وارد کنید.'); return; }
+  spinning = true;
+  spinBtn.disabled = true;
+
+  // انتخاب تصادفی جایزه (می‌تونی وزنی هم بکنی در صورت نیاز)
+  const idx = Math.floor(Math.random()*prizes.length);
+  const segAngle = 360 / prizes.length;
+  // چرخش نهایی (زیاد بچرخون برای انیمیشن خوب)
+  const finalDeg = 360*6 + (360 - (idx*segAngle + segAngle/2));
+  wheel.style.transition = 'transform 4.8s cubic-bezier(.12,.7,.18,1)';
+  wheel.style.transform = `rotate(${finalDeg}deg)`;
+
+  // ذخیره نتیجه بعد از انیمیشن
+  setTimeout(async ()=>{
+    // ارسال به realtime db
+    const entryRef = push(ref(db, 'results'));
+    await set(entryRef, {
+      name: nameIn,
+      prize: prizes[idx],
+      time: Date.now()
+    });
+    alert('تبریک! شما برنده شدید: ' + prizes[idx] + '\nنتیجه روی تلویزیون نمایش داده خواهد شد.');
+    spinning = false;
+    spinBtn.disabled = false;
+  }, 4800);
+});
+</script>
+</body>
+</html>

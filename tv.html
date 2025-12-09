@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>تلویزیون - نتیجه گردونه ایرانمهر</title>
+<style>
+:root{--bg:#4b0013;--accent:#ffdd57;--white:#fff}
+html,body{height:100%;margin:0;font-family: Vazir, Tahoma, Arial, sans-serif;direction:rtl}
+body{background: linear-gradient(180deg,#2b0010,var(--bg));color:var(--white);display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:100%;max-width:1100px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02));border-radius:18px;padding:28px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.45)}
+.h1{font-size:40px;font-weight:800;margin-bottom:6px}
+.h2{font-size:20px;opacity:0.9;margin-bottom:18px}
+.result-box{margin-top:10px;background:rgba(255,255,255,0.04);padding:20px;border-radius:12px;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.name{font-size:32px;font-weight:800;color:var(--accent)}
+.prize{font-size:28px;margin-top:6px}
+.note{margin-top:10px;font-size:14px;opacity:0.95}
+.brand{position:absolute;left:20px;bottom:20px;font-weight:700;opacity:0.9}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="h1">🎉 کلینیک ایرانمهر</div>
+  <div class="h2">نتیجهٔ گردونه یلدایی</div>
+  <div class="result-box" id="resultBox">
+    <div id="noData">در انتظار چرخش...</div>
+    <div id="data" style="display:none">
+      <div class="name" id="winnerName"></div>
+      <div class="prize" id="winnerPrize"></div>
+      <div class="note">برای اعتبار و هماهنگی لطفاً به پذیرش مراجعه کنید.</div>
+    </div>
+  </div>
+</div>
+<div class="brand">ایرانمهر</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onChildAdded } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC2hX016YUfRGTaJ913oMXCUnaY-IbvLUs",
+  authDomain: "iranmehr-6518f.firebaseapp.com",
+  databaseURL: "https://iranmehr-6518f-default-rtdb.firebaseio.com",
+  projectId: "iranmehr-6518f",
+  storageBucket: "iranmehr-6518f.firebasestorage.app",
+  messagingSenderId: "171332068534",
+  appId: "1:171332068534:web:4391388fbcf4b3e74b3217",
+  measurementId: "G-GM9HBHCF6K"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const resultsRef = ref(db, 'results');
+
+// وقتی یک نتیجه جدید اضافه شد، آن را نمایش بده
+onChildAdded(resultsRef, (snap) => {
+  const data = snap.val();
+  if(!data) return;
+  document.getElementById('noData').style.display = 'none';
+  document.getElementById('data').style.display = 'block';
+  document.getElementById('winnerName').innerText = data.name || '';
+  document.getElementById('winnerPrize').innerText = data.prize || '';
+  // افکت کوچک: چشمک
+  document.querySelector('.result-box').animate([{transform:'scale(0.98)'},{transform:'scale(1)'}], {duration:400, easing:'ease-out'});
+});
+</script>
+</body>
+</html>
